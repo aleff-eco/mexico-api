@@ -1,168 +1,243 @@
 <img align="right" src="https://visitor-badge.laobi.icu/badge?page_id=aleff-eco.mexico-api" />
-# México API | Aleff Espinosa Cordova
 
-API REST para consultar códigos postales de México, basada en el catálogo oficial de SEPOMEX. Permite buscar por estado, municipio, ciudad, colonia y código postal con endpoints optimizados y respuestas en JSON.
+# México API
 
-**Sobre el sitio**
-[México - API](https://mexico-api.devaleff.com)
+API REST open-source del Catálogo Nacional de Códigos Postales de SEPOMEX: estados, municipios, ciudades, colonias y códigos postales en JSON, con **IDs numéricos estables** y respuestas en milisegundos.
 
-**Sobre mí:** [devaleff.com](https://devaleff.com) | [aleff.vercel.app](https://aleff.vercel.app)
+**Sitio:** [mexico-api.devaleff.com](https://mexico-api.devaleff.com) · **Docs interactivas:** [`/docs`](https://mexico-api.devaleff.com/docs) · **Autor:** [devaleff.com](https://devaleff.com)
 
 ---
 
-## 📦 Ejemplo de respuesta
+## IDs: guarda un solo número
+
+Cada ubicación tiene un ID entero que sale de las claves oficiales de INEGI y SEPOMEX. No hay autoincrementales: cualquier instancia construida con el mismo archivo de SEPOMEX produce exactamente los mismos IDs.
+
+| Nivel | Fórmula | Ejemplo |
+|-------|---------|---------|
+| Estado | clave INEGI (1–32) | `9` Ciudad de México |
+| Municipio | `estado × 1000 + clave del municipio` (clave INEGI de 5 dígitos) | `9015` Cuauhtémoc |
+| Asentamiento | `municipio × 100000 + id_asenta_cpcons` | `901500930` Col. Juárez |
+
+En tu base de datos basta una columna con el `asentamiento_id`: `BIGINT`, o `INT UNSIGNED` en MySQL (el ID más alto posible es 3,299,999,999). Todo lo demás se deriva:
+
+```js
+const municipio = Math.floor(id / 100000);     // 9015
+const estado = Math.floor(id / 100000000);     // 9
+```
 
 ```http
-GET /api/codigo-postal/29000
+GET /api/v2/asentamientos/901500930   → nombre, CP, tipo, zona, ciudad, municipio y estado
+```
+
+Los IDs se conservan entre actualizaciones de SEPOMEX: un asentamiento mantiene su `id_asenta_cpcons` aunque cambie de posición en el archivo.
+
+El asentamiento ocupa 5 dígitos aunque SEPOMEX hoy usa 4 (ya hay claves en 9999), para que el formato no cambie si amplían la clave.
+
+> **Ciudades:** la clave de ciudad de SEPOMEX no es única (en San Luis Potosí la clave `01` es "Ciudad Valles" y también "Villa de Pozos"). El ID de ciudad es `estado × 100 + clave`; si la clave se repite, el nombre adicional toma el ID de su primer asentamiento (Villa de Pozos: `2405900001`). Sirve para filtrar, pero no lo uses como llave entre sistemas: usa estado, municipio o asentamiento.
+
+---
+
+## Endpoints v2
+
+| Método | Ruta | Descripción |
+|--------|------|-------------|
+| `GET` | `/api/v2/cp/:cp` | Estado, municipio y asentamientos de un CP (acepta `6600` o `06600`) |
+| `GET` | `/api/v2/asentamientos` | Busca o lista asentamientos. Filtros: `q`, `estado`, `municipio`, `ciudad` |
+| `GET` | `/api/v2/asentamientos/:id` | Resuelve un ID de asentamiento |
+| `GET` | `/api/v2/municipios` | Busca o lista municipios. Filtros: `q`, `estado` |
+| `GET` | `/api/v2/municipios/:id` | Municipio por clave INEGI |
+| `GET` | `/api/v2/ciudades` | Busca o lista ciudades. Filtros: `q`, `estado` |
+| `GET` | `/api/v2/ciudades/:id` | Ciudad por ID |
+| `GET` | `/api/v2/estados` | Estados con bounding box `[min_lng, min_lat, max_lng, max_lat]` |
+| `GET` | `/api/v2/estados/:id` | Estado por clave INEGI |
+| `GET` | `/api/v2/catalogo` | Fecha, huella (hash) y conteos del catálogo cargado |
+| `GET` | `/docs` | Swagger UI |
+
+- `q` busca por coincidencia parcial, sin acentos ni mayúsculas, mínimo 3 caracteres: `?q=benito juarez`.
+- Las listas se paginan con `?page=1&per_page=50` (máximo 500) y responden `{ meta, data }`.
+- Estados, municipios y ciudades se ordenan alfabéticamente; los asentamientos, por ID (estado → municipio).
+
+### Ejemplos
+
+```http
+GET /api/v2/cp/06600
 ```
 
 ```json
-[
-  {
-    "d_codigo": "29000",
-    "d_estado": "Chiapas",
-    "d_ciudad": "Tuxtla Gutiérrez",
-    "d_asenta": "Tuxtla Gutiérrez Centro",
-    "D_mnpio": "Tuxtla Gutiérrez",
-    "d_tipo_asenta": "Colonia"
-  }
-]
+{
+  "cp": "06600",
+  "estado": { "id": 9, "nombre": "Ciudad de México" },
+  "municipio": { "id": 9015, "nombre": "Cuauhtémoc" },
+  "asentamientos": [
+    {
+      "id": 901500930,
+      "nombre": "Juárez",
+      "tipo": "Colonia",
+      "zona": "Urbano",
+      "ciudad": { "id": 906, "nombre": "Ciudad de México" }
+    }
+  ]
+}
 ```
 
----
-
-## ⚙️ Características
-
-- Búsqueda por incidencia (mínimo 4 caracteres) en:
-  - Estados: `/api/estado/:query`
-  - Municipios: `/api/municipio/:query`
-  - Ciudades: `/api/ciudad/:query`
-  - Colonias: `/api/colonia/:query`
-- Consulta directa de código postal (exacto de 5 dígitos): `/api/codigo-postal/:cp`
-- Devuelve solo las columnas necesarias definidas en cada ruta
-- Normalización de texto (sin acentos ni distinción de mayúsculas)
-- Scripts para parsear archivos `.xml` y `.txt` a JSON
-- Documentación interactiva con Swagger UI en `/docs`
-
----
-
-## 📁 Estructura del proyecto
-
-```bash
-mexico-api/
-├── public/
-│   ├── CPdescarga.xml       # Catálogo completo en formato XML
-│   └── CPdescarga.txt       # Catálogo en TXT para parsear
-├── scripts/
-│   ├── parse-xml.js         # Convierte XML a JSON
-│   ├── parse-txt.js         # Convierte TXT a JSON
-│   └── init-db.js           # Genera una base de datos SQLite a partir de data.json
-├── src/
-│   ├── app.js               # Configuración y arranque de Express
-│   ├── lib/
-│   │   └── normalize.js     # Función para quitar acentos y normalizar
-│   ├── db/
-│   │   ├── data.json        # JSON con los registros actualizados a julio 2025
-│   │   └── mexico.db        # Base de datos SQLite generada
-│   ├── routes/
-│   │   ├── estados.js
-│   │   ├── municipios.js
-│   │   ├── ciudades.js
-│   │   ├── colonias.js
-│   │   └── codigos.js
-│   └── swagger.js           # Configuración de Swagger/OpenAPI
-├── package.json
-└── README.md
+```http
+GET /api/v2/municipios?estado=9            → las 16 alcaldías de la CDMX
+GET /api/v2/asentamientos?municipio=9015   → colonias de Cuauhtémoc
+GET /api/v2/asentamientos?q=condesa&estado=9
 ```
 
+### Endpoints v1 (legado)
+
+Solo se mantienen por compatibilidad y no recibirán funciones nuevas: usa v2. Responden con la forma original (`d_codigo`, `d_asenta`, `D_mnpio`, …), pero las listas devuelven máximo 200 filas por página y una fila por municipio, ciudad o colonia, así que un nombre puede repetirse. Cada respuesta incluye los encabezados `Deprecation` y `Link`.
+
+| Ruta | Descripción |
+|------|-------------|
+| `/api/codigo-postal/:cp` | Código postal exacto (5 dígitos) |
+| `/api/estado`, `/api/estado/:query` | Lista o busca por estado (mín. 4 caracteres) |
+| `/api/municipio`, `/api/municipio/:query` | Lista o busca por municipio |
+| `/api/ciudad`, `/api/ciudad/:query` | Lista o busca por ciudad |
+| `/api/colonia`, `/api/colonia/:query` | Lista o busca colonias |
+| `/api/bbox/:estado` | Bounding box de un estado por nombre |
+
 ---
 
-## ⚙️ Prerrequisitos
+## Instalación
 
-- [Node.js](https://nodejs.org/) v16 o superior
-- [npm](https://npmjs.com)
-
----
-
-## 🚀 Instalación
+Requiere [Node.js](https://nodejs.org/) 22.9 o superior.
 
 ```bash
-# Clona el repositorio
 git clone https://github.com/aleff-eco/mexico-api.git
 cd mexico-api
-
-# Instala dependencias
 npm install
-
-# Genera la base de datos SQLite
-npm run init-db
-
-# Copia el ejemplo de variables de entorno
 cp .env.example .env
+npm start
 ```
 
-Define al menos la variable de puerto en tu `.env`:
+El servidor queda en `http://localhost:3000`. La base `data/mexico.db` ya viene en el repositorio; no hace falta generarla para arrancar.
 
-```ini
-PORT=3000
-```
+En Render u otro host usa `npm start` (o `node src/server.js`) como comando de inicio; `node src/app.js` ya no levanta el servidor. Detrás de un proxy define `TRUST_PROXY=1`.
 
 ---
 
-## 🗄️ Actualizar datos
+## Actualizar el catálogo de SEPOMEX
 
-Para actualizar los datos del catálogo, descarga la última versión de SEPOMEX y coloca los archivos dentro de `./public` como `CPdescarga.xml` o `CPdescarga.txt`. A continuación ejecuta el script correspondiente para generar `src/db/data.json`:
+1. **Descarga** el catálogo en formato TXT desde el [portal de Correos de México](https://www.correosdemexico.gob.mx/SSLServicios/ConsultaCP/Descarga.aspx) (todos los estados).
+2. **Descomprime** `CPdescarga.txt` en la carpeta `data/` del proyecto: `data/CPdescarga.txt`.
+3. **Detén** el servidor si está corriendo: en Windows la base abierta no se puede reemplazar.
+4. **Reconstruye** la base indicando la fecha de publicación del catálogo (unos segundos; reemplaza `data/mexico.db` al terminar):
+
+   ```bash
+   npm run build-db 2026-12-05
+   ```
+
+   Sin fecha se usa la fecha de modificación del TXT, que cambia al copiarlo. Acepta otra ruta de origen: `npm run build-db 2026-12-05 /ruta/CPdescarga.txt`. Al terminar imprime los conteos y el hash del catálogo, avisa si SEPOMEX trae inconsistencias menores (por ejemplo, claves de ciudad repetidas) y se detiene sin tocar la base si un CP pertenece a más de un municipio.
+5. **Verifica** que la instancia responde bien:
+
+   ```bash
+   npm test
+   ```
+
+6. **Arranca** el servidor de nuevo con `npm start`.
+
+### Comparar instancias
+
+`GET /api/v2/catalogo` devuelve la huella de los datos cargados:
+
+```json
+{
+  "esquema": 2,
+  "fecha": "2026-12-05",
+  "hash": "b16cad1af76064e8f3fab4c4faab8ce7e5d032b25d24cc26e37429356938a80e",
+  "generado": "2026-12-07T03:20:56.834Z",
+  "registros": { "estados": 32, "municipios": 2478, "ciudades": 674, "asentamientos": 159589, "codigos_postales": 31852 }
+}
+```
+
+Dos instancias con el mismo `hash` tienen exactamente los mismos datos e IDs, sin importar quién ni cuándo generó la base. `fecha` es la fecha del archivo de SEPOMEX usado y `generado`, el momento de la construcción.
 
 ```bash
-# Usando XML
-npm run parse-xml
-
-# Usando TXT
-npm run parse-txt
-```
-
-
----
-
-## 🛠️ Desarrollo
-
-```bash
-npm run dev
-```
-
-El servidor escuchará en `http://localhost:${process.env.PORT || 3000}`.
-
----
-
-## 📡 Endpoints disponibles
-
-- `GET /api/codigo-postal/:cp` → Busca código postal exacto
-- `GET /api/bbox/:estado` → Retorna el bounding box (coordenadas geográficas) de un estado.
-- `GET /api/estado/` → Lista de estados únicos
-- `GET /api/estado/:query` → Busca estados por término. Soporta `?page` y `?per_page` para paginación.
-- `GET /api/municipio/` y `/api/municipio/:query` → Busca municipios por término. Soporta `?page` y `?per_page` para paginación.
-- `GET /api/ciudad/` y `/api/ciudad/:query` → Busca ciudades por término. Soporta `?page` y `?per_page` para paginación.
-- `GET /api/colonia/` y `/api/colonia/:query` → Busca colonias por término. Soporta `?page` y `?per_page` para paginación.
-- `GET /docs` → Documentación Swagger UI interactiva
-
---- 
-
-## Ejemplo de uso
-```bash
-curl -X GET "http://localhost:3000/api/codigo-postal/29000" # Obtiene información del código postal 29000
-curl -X GET "http://localhost:3000/api/estado?page=1&per_page=10" # Lista los primeros 10 estados
-curl -X GET "http://localhost:3000/api/municipio/tuxtla" # Busca municipios que contengan "tuxtla"
-curl -X GET "http://localhost:3000/api/bbox/Chiapas" # Obtiene el bounding box de Chiapas
+curl -s https://instancia-a/api/v2/catalogo | jq -r .hash
+curl -s https://instancia-b/api/v2/catalogo | jq -r .hash
 ```
 
 ---
 
-## 📖 Documentación
+## Variables de entorno
 
-La documentación interactiva está disponible en `/docs` vía Swagger UI.
+| Variable | Por defecto | Uso |
+|----------|-------------|-----|
+| `PORT` | `3000` | Puerto HTTP |
+| `TRUST_PROXY` | sin definir | Saltos de proxy confiables para obtener la IP real. Defínelo solo detrás de un proxy: `1` en Render o Nginx, `2` con Cloudflare delante de otro proxy. Sin proxy déjalo vacío o en `0`, o cualquiera podrá falsificar su IP y evadir el límite |
+| `RATE_LIMIT` | `300` | Solicitudes por IP cada 15 minutos |
+| `DB_PATH` | `data/mexico.db` | Ruta alternativa a la base |
 
 ---
 
-## 📜 Licencia
+## Rendimiento
 
-Este proyecto está bajo la licencia MIT. Consulta el archivo `LICENSE` para más detalles.
+- SQLite de solo lectura con consultas preparadas una sola vez y memoria mapeada.
+- La jerarquía vive en el ID: listar las colonias de un municipio es un recorrido por rango de la llave primaria, sin índices extra.
+- Búsqueda de texto con índice FTS5 de trigramas (coincidencia parcial sin recorrer la tabla).
+- Respuestas de 1 a 3 ms medidas de extremo a extremo en local; `Cache-Control` de un día y `ETag` para que un CDN sirva las repetidas.
+
+---
+
+## Estructura
+
+```
+mexico-api/
+├── data/
+│   ├── mexico.db          # Base generada (versionada)
+│   ├── bbox.json          # Bounding boxes por clave INEGI
+│   └── CPdescarga.txt     # Fuente de SEPOMEX (no versionada)
+├── public/                # Landing: HTML, CSS, JS, logo y fuentes (OFL)
+├── scripts/
+│   └── build-db.js        # CPdescarga.txt → mexico.db
+├── src/
+│   ├── app.js             # Express y middlewares
+│   ├── server.js          # Arranque del servidor
+│   ├── db.js              # Conexión SQLite de solo lectura
+│   ├── http.js            # Errores, validación y paginación
+│   ├── openapi.js         # Especificación OpenAPI 3.1
+│   ├── lib/normalize.js   # Normalización de texto
+│   └── routes/
+│       ├── v2.js
+│       └── v1.js          # Compatibilidad
+└── test/
+    └── api.test.js
+```
+
+## Scripts
+
+| Script | Descripción |
+|--------|-------------|
+| `npm start` | Servidor |
+| `npm run dev` | Servidor con recarga automática |
+| `npm run build-db` | Genera `data/mexico.db` desde `data/CPdescarga.txt` |
+| `npm test` | Pruebas de integridad de datos y de la API |
+
+## Errores
+
+Todas las respuestas de error son JSON con `message`:
+
+| Código | Causa |
+|--------|-------|
+| `400` | Parámetro inválido (CP mal formado, búsqueda corta, ID no numérico, `page` fuera de rango) |
+| `404` | Recurso o ruta inexistente; en v1 también búsquedas sin resultados |
+| `429` | Límite de solicitudes excedido |
+| `500` | Error interno |
+
+En v2 una búsqueda sin resultados responde `200` con `data: []`.
+
+---
+
+## Datos
+
+- **Fuente:** Catálogo Nacional de Códigos Postales, SEPOMEX / Correos de México.
+- **Cobertura:** 32 estados · 2,478 municipios · 674 ciudades · 159,589 asentamientos · 31,852 códigos postales (catálogo del 5 de diciembre de 2026).
+
+## Licencia
+
+MIT. Consulta el archivo `LICENSE`.
+
+> El Catálogo Nacional de Códigos Postales es propiedad de Correos de México. No está permitida su comercialización total o parcial.

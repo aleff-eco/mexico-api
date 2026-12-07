@@ -1,28 +1,26 @@
 {
   "name": "mexico-api",
+  "version": "2.0.0",
+  "description": "API REST de códigos postales de México (SEPOMEX) con IDs INEGI estables",
   "author": "Aleff Espinosa Cordova",
-  "version": "1.0.0",
+  "license": "MIT",
   "type": "module",
-  "main": "src/app.js",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=22.9"
+  },
   "scripts": {
-    "dev": "nodemon src/app.js",
-    "start": "node src/app.js",
-    "parse-xml": "node scripts/parse-xml.js",
-    "parse-txt": "node scripts/parse-txt.js",
-    "init-db": "node scripts/init-db.js"
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "dev": "node --env-file-if-exists=.env --watch src/server.js",
+    "build-db": "node scripts/build-db.js",
+    "test": "node --test"
   },
   "dependencies": {
-    "cors": "^2.8.5",
-    "dotenv": "^16.0.3",
-    "express": "^4.18.2",
-    "iconv-lite": "^0.6.3",
-    "sqlite": "^5.1.1",
-    "sqlite3": "^5.1.7",
-    "swagger-jsdoc": "^6.2.8",
-    "swagger-ui-express": "^5.0.1",
-    "xml2js": "^0.4.23"
-  },
-  "devDependencies": {
-    "nodemon": "^3.1.10"
+    "better-sqlite3": "^13.2.0",
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
+    "swagger-ui-express": "^5.0.1"
   }
 }
