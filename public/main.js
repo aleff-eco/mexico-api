@@ -11,6 +11,7 @@ const status = $('estado-consulta');
 const helper = $('cp-ayuda');
 const hint = helper.textContent;
 const json = $('json');
+const pagina = $('ver-cp');
 const numbers = new Intl.NumberFormat('es-MX');
 const longDate = new Intl.DateTimeFormat('es-MX', { dateStyle: 'long', timeZone: 'UTC' });
 let controller;
@@ -38,6 +39,7 @@ function clear(message) {
   copyId.hidden = true;
   json.hidden = true;
   json.open = false;
+  pagina.hidden = true;
   ficha.classList.remove('llena');
   status.textContent = 'Escribe un código postal para llenar la ficha.';
   helper.textContent = message ?? hint;
@@ -99,6 +101,8 @@ function show(cp, ms) {
   select(first);
   json.querySelector('code').textContent = JSON.stringify(cp, null, 2);
   json.hidden = false;
+  pagina.href = `/cp/${cp.cp}`;
+  pagina.hidden = false;
   helper.textContent = hint;
   helper.classList.remove('error');
   status.replaceChildren(
@@ -147,34 +151,12 @@ input.addEventListener('input', search);
 input.addEventListener('focus', paintDigits);
 list.addEventListener('change', () => select(current.asentamientos[list.selectedIndex]));
 
-document.addEventListener('click', async (event) => {
+document.addEventListener('click', (event) => {
   const chip = event.target.closest('[data-cp]');
-  if (chip) {
-    input.value = chip.dataset.cp;
-    input.focus();
-    search();
-    return;
-  }
-
-  const button = event.target.closest('.copy');
-  if (!button) return;
-  const label = button.querySelector('span');
-  const icon = button.querySelector('use');
-  button.dataset.label ??= label.textContent;
-  clearTimeout(Number(button.dataset.timer));
-  try {
-    await navigator.clipboard.writeText(button.dataset.copy);
-    label.textContent = 'Copiado';
-    icon.setAttribute('href', '#i-check');
-    button.classList.add('copied');
-  } catch {
-    label.textContent = 'No se pudo copiar';
-  }
-  button.dataset.timer = setTimeout(() => {
-    label.textContent = button.dataset.label;
-    icon.setAttribute('href', '#i-copy');
-    button.classList.remove('copied');
-  }, 1600);
+  if (!chip) return;
+  input.value = chip.dataset.cp;
+  input.focus();
+  search();
 });
 
 fetch('/api/v2/catalogo', { cache: 'no-cache' })

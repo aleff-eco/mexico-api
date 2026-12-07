@@ -9,7 +9,7 @@ const isDate = (arg) => /^\d{4}-\d{2}-\d{2}$/.test(arg);
 const args = process.argv.slice(2);
 const fecha = args.find(isDate);
 const source = args.find((arg) => !isDate(arg)) ?? join(root, 'data', 'CPdescarga.txt');
-const target = process.env.DB_PATH ?? join(root, 'data', 'mexico.db');
+const target = process.env.DB_PATH || join(root, 'data', 'mexico.db');
 const bboxes = JSON.parse(readFileSync(join(root, 'data', 'bbox.json'), 'utf8'));
 
 const warn = (message) => console.warn(`Aviso: ${message}`);

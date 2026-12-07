@@ -43,7 +43,7 @@ function legacy(summary, parameters = [], paginated = true) {
       responses: {
         200: json(page(schema('FilaV1'))),
         400: error('Parámetros inválidos'),
-        404: error('Sin resultados'),
+        ...(paginated && { 404: error('Sin resultados') }),
       },
     },
   };
@@ -108,6 +108,22 @@ Búsqueda \`q\` sin acentos ni mayúsculas, por coincidencia parcial (mínimo 3 
         tags: ['Catálogo'],
         summary: 'Versión y huella del catálogo cargado (para comparar instancias)',
         responses: { 200: json(schema('Catalogo')) },
+      },
+    },
+    '/health': {
+      get: {
+        tags: ['Catálogo'],
+        summary: 'Estado del servicio para balanceadores y Kubernetes',
+        responses: {
+          200: json({
+            type: 'object',
+            properties: {
+              status: { type: 'string', example: 'ok' },
+              catalogo: { type: 'object', properties: { fecha: { type: 'string' }, hash: { type: 'string' } } },
+            },
+          }),
+          503: json({ type: 'object', properties: { status: { type: 'string', example: 'error' } } }, 'La base no responde'),
+        },
       },
     },
     '/api/codigo-postal/{cp}': legacy('Código postal exacto', [{

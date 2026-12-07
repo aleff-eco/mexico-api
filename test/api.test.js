@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
-import { app } from '../src/app.js';
+import { app, createApp } from '../src/app.js';
 import { db } from '../src/db.js';
 
 let server;
@@ -165,5 +165,150 @@ describe('v1 (compatibilidad)', () => {
       const last = await get(`/api/${name}?per_page=200&page=${body.meta.total_pages}`);
       assert.equal((body.meta.total_pages - 1) * 200 + last.body.data.length, body.meta.total, name);
     }
+  });
+});
+
+describe('páginas', () => {
+  async function page(path) {
+    const res = await fetch(base + path, { redirect: 'manual' });
+    return { status: res.status, location: res.headers.get('location'), type: res.headers.get('content-type'), text: await res.text() };
+  }
+
+  test('código postal con título, migas y datos estructurados', async () => {
+    const { status, text } = await page('/cp/06600');
+    assert.equal(status, 200);
+    assert.match(text, /<title>Código postal 06600: Juárez, Cuauhtémoc, Ciudad de México/);
+    assert.match(text, /<link rel="canonical" href="https:\/\/[^"]+\/cp\/06600">/);
+    assert.match(text, /"@type":"BreadcrumbList"/);
+    assert.match(text, /href="\/municipio\/9015-cuauhtemoc"/);
+    assert.match(text, /901500930/);
+  });
+
+  test('redirige a la URL canónica', async () => {
+    assert.equal((await page('/cp/6600')).location, '/cp/06600');
+    assert.equal((await page('/estado/9')).location, '/estado/9-ciudad-de-mexico');
+    assert.equal((await page('/municipio/9015-otro')).location, '/municipio/9015-cuauhtemoc');
+    assert.equal((await page('/municipio/09015-cuauhtemoc')).location, '/municipio/9015-cuauhtemoc');
+    assert.equal((await page('/estado/9-Ciudad-de-M%C3%A9xico')).location, '/estado/9-ciudad-de-mexico');
+    assert.equal((await page('/buscar?q=06600')).location, '/cp/06600');
+  });
+
+  test('estado, municipio, estados y búsqueda', async () => {
+    assert.match((await page('/estado/9-ciudad-de-mexico')).text, /Municipios de Ciudad de México/);
+    assert.match((await page('/municipio/9015-cuauhtemoc')).text, /href="\/cp\/06600"/);
+    assert.match((await page('/estados')).text, /href="\/estado\/7-chiapas"/);
+    const busqueda = await page('/buscar?q=condesa');
+    assert.match(busqueda.text, /noindex/);
+    assert.match(busqueda.text, /href="\/cp\/06140"/);
+  });
+
+  test('búsqueda global con lo que se sepa', async () => {
+    const combinada = (await page('/buscar?q=condesa%20cuauht%C3%A9moc')).text;
+    assert.match(combinada, /href="\/cp\/06140"/);
+    assert.doesNotMatch(combinada, /Tijuana/);
+    assert.match((await page('/buscar?q=tuxtla%20chiapas')).text, /href="\/municipio\/7101-tuxtla-gutierrez"/);
+    assert.match((await page('/buscar?q=jalisco')).text, /href="\/estado\/14-jalisco"/);
+    assert.equal((await page('/buscar?q=c%C3%B3digo%20postal%2006600')).location, '/cp/06600');
+    assert.equal((await page('/buscar?q=C.P.%2006600')).location, '/cp/06600');
+    const conAnio = await page('/buscar?q=constitucion%20de%201917');
+    assert.equal(conAnio.status, 200);
+    assert.match(conAnio.text, /Constituci[oó]n de 1917/);
+    assert.match((await page('/buscar?q=zzzzqx')).text, /No encontramos nada/);
+  });
+
+  test('escapa lo que escribe el usuario', async () => {
+    const { text } = await page('/buscar?q=%3Cscript%3Exx');
+    assert.doesNotMatch(text, /<script>xx/);
+    assert.match(text, /&lt;script&gt;xx/);
+  });
+
+  test('errores en HTML fuera de la API y en JSON dentro', async () => {
+    const { status, type } = await page('/cp/00000');
+    assert.equal(status, 404);
+    assert.match(type, /text\/html/);
+    assert.match((await page('/API/v2/cp/00000')).type, /json/);
+    assert.doesNotMatch((await page('/cp/%E0')).text, /El servidor tuvo un problema/);
+  });
+
+  test('robots.txt apunta al sitemap de esta instancia', async () => {
+    assert.match((await page('/robots.txt')).text, /Sitemap: https?:\/\/[^/]+\/sitemap\.xml/);
+  });
+
+  test('sitemaps con todas las URLs', async () => {
+    assert.match((await page('/sitemap.xml')).text, /sitemaps\/codigos-postales\.xml/);
+    const cps = (await page('/sitemaps/codigos-postales.xml')).text.match(/<loc>/g).length;
+    assert.equal(cps, db.prepare('SELECT count(DISTINCT cp) AS n FROM asentamientos').get().n);
+  });
+});
+
+describe('modo microservicio', () => {
+  async function withApp(env, run) {
+    const instance = createApp(env).listen(0);
+    try {
+      await run(`http://localhost:${instance.address().port}`);
+    } finally {
+      instance.closeAllConnections();
+      await new Promise((resolve) => instance.close(resolve));
+    }
+  }
+
+  test('health con el sello del catálogo', async () => {
+    const { status, headers, body } = await get('/health');
+    assert.equal(status, 200);
+    assert.equal(body.status, 'ok');
+    assert.match(body.catalogo.hash, /^[0-9a-f]{64}$/);
+    assert.equal(headers.get('cache-control'), 'no-store');
+  });
+
+  test('PUBLIC_SITE=false deja solo la API', async () => {
+    await withApp({ PUBLIC_SITE: 'false' }, async (url) => {
+      assert.equal((await fetch(`${url}/api/v2/cp/06600`)).status, 200);
+      assert.equal((await fetch(`${url}/health`)).status, 200);
+      for (const path of ['/', '/cp/06600', '/sitemap.xml', '/styles.css']) {
+        const res = await fetch(url + path);
+        assert.equal(res.status, 404, path);
+        assert.match(res.headers.get('content-type'), /json/, path);
+      }
+    });
+  });
+
+  test('RATE_LIMIT=0 desactiva el límite y CORS_ORIGIN lo restringe', async () => {
+    await withApp({ RATE_LIMIT: '0', CORS_ORIGIN: 'https://app.empresa.com' }, async (url) => {
+      const res = await fetch(`${url}/api/v2/estados/9`, { headers: { Origin: 'https://otro.com' } });
+      assert.equal(res.headers.get('ratelimit'), null);
+      assert.equal(res.headers.get('access-control-allow-origin'), null);
+      const permitido = await fetch(`${url}/api/v2/estados/9`, { headers: { Origin: 'https://app.empresa.com' } });
+      assert.equal(permitido.headers.get('access-control-allow-origin'), 'https://app.empresa.com');
+    });
+  });
+
+  test('MODO aplica valores predefinidos y las variables explícitas ganan', async () => {
+    await withApp({ MODO: 'microservicio' }, async (url) => {
+      assert.equal((await fetch(`${url}/`)).status, 404);
+      assert.equal((await fetch(`${url}/api/v2/estados/9`)).headers.get('ratelimit'), null);
+    });
+    await withApp({ MODO: 'microservicio', RATE_LIMIT: '1000', PUBLIC_SITE: '' }, async (url) => {
+      assert.match((await fetch(`${url}/api/v2/estados/9`)).headers.get('ratelimit'), /1000-in-15min/);
+      assert.equal((await fetch(`${url}/`)).status, 404);
+    });
+    assert.throws(() => createApp({ MODO: 'produccion' }), /MODO "produccion" no existe/);
+  });
+
+  test('el límite también cubre el buscador y responde 429 en HTML', async () => {
+    await withApp({ RATE_LIMIT: '1' }, async (url) => {
+      assert.equal((await fetch(`${url}/buscar?q=condesa`)).status, 200);
+      const bloqueada = await fetch(`${url}/buscar?q=roma`);
+      assert.equal(bloqueada.status, 429);
+      assert.match(await bloqueada.text(), /Demasiadas búsquedas seguidas/);
+      const api = await fetch(`${url}/api/v2/estados/9`);
+      assert.equal(api.status, 429);
+      assert.match((await api.json()).message, /Demasiadas solicitudes/);
+    });
+  });
+
+  test('por defecto aplica el límite y permite cualquier origen', async () => {
+    const res = await fetch(`${base}/api/v2/estados/9`, { headers: { Origin: 'https://otro.com' } });
+    assert.match(res.headers.get('ratelimit'), /300-in-15min/);
+    assert.equal(res.headers.get('access-control-allow-origin'), '*');
   });
 });
