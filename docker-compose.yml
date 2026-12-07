@@ -1,0 +1,14 @@
+services:
+  mexico-api:
+    build:
+      context: .
+      target: api
+    image: mexico-api:2-api
+    ports:
+      - "3000:3000"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped

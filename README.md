@@ -52,6 +52,7 @@ El asentamiento ocupa 5 dígitos aunque SEPOMEX hoy usa 4 (ya hay claves en 9999
 | `GET` | `/api/v2/estados/:id` | Estado por clave INEGI |
 | `GET` | `/api/v2/catalogo` | Fecha, huella (hash) y conteos del catálogo cargado |
 | `GET` | `/docs` | Swagger UI |
+| `GET` | `/health` | Estado del servicio y sello del catálogo cargado |
 
 - `q` busca por coincidencia parcial, sin acentos ni mayúsculas, mínimo 3 caracteres: `?q=benito juarez`.
 - Las listas se paginan con `?page=1&per_page=50` (máximo 500) y responden `{ meta, data }`.
@@ -101,6 +102,23 @@ Solo se mantienen por compatibilidad y no recibirán funciones nuevas: usa v2. R
 
 ---
 
+## Páginas para el público
+
+Además de la API, el sitio publica una página por cada código postal, municipio y estado. Están pensadas para que cualquier persona encuentre su código postal desde Google, y para que los desarrolladores vean ahí mismo cómo pedir ese dato a la API.
+
+| Ruta | Contenido |
+|------|-----------|
+| `/cp/06600` | Colonias del CP con tipo, zona, ciudad e ID, CPs cercanos y el JSON de la API |
+| `/municipio/9015-cuauhtemoc` | Todos los CPs y colonias del municipio, con filtro |
+| `/estado/9-ciudad-de-mexico` | Municipios del estado con su número de CPs y colonias |
+| `/estados` | Los 32 estados |
+| `/buscar?q=condesa cuauhtémoc` | Busca con lo que se sepa: CP, colonia, municipio o estado, solos o combinados |
+| `/sitemap.xml` | Índice de sitemaps con todas las páginas |
+
+Las páginas se generan en el servidor desde la misma base, con título, descripción, migas y datos estructurados de schema.org. Si el nombre en la URL no coincide, redirigen a la URL canónica.
+
+---
+
 ## Instalación
 
 Requiere [Node.js](https://nodejs.org/) 22.9 o superior.
@@ -116,6 +134,45 @@ npm start
 El servidor queda en `http://localhost:3000`. La base `data/mexico.db` ya viene en el repositorio; no hace falta generarla para arrancar.
 
 En Render u otro host usa `npm start` (o `node src/server.js`) como comando de inicio; `node src/app.js` ya no levanta el servidor. Detrás de un proxy define `TRUST_PROXY` (ver variables de entorno).
+
+---
+
+## Despliegue en tu empresa
+
+México API se puede usar como microservicio privado: es de solo lectura, no guarda estado y no depende de servicios externos. Cada instancia trae su propia base SQLite, así que escala agregando réplicas sin coordinarlas.
+
+### Con Docker
+
+```bash
+docker compose up -d --build
+curl localhost:3000/health
+```
+
+El `Dockerfile` tiene dos variantes:
+
+| Variante | Comando | Contenido |
+|---|---|---|
+| `api` | `docker build --target api -t mexico-api:api .` | Solo la API en `MODO=microservicio`, sin la carpeta `public/` |
+| `sitio` (por defecto) | `docker build -t mexico-api .` | API y sitio público en `MODO=sitio` |
+
+`docker-compose.yml` usa la variante `api` con sistema de archivos de solo lectura y sin privilegios de Linux. Sin Compose:
+
+```bash
+docker build --target api -t mexico-api:api .
+docker run -d -p 3000:3000 --read-only mexico-api:api
+```
+
+Ambas imágenes corren como usuario sin privilegios e incluye un `HEALTHCHECK` contra `/health`. Para usar un catálogo más nuevo sin reconstruir la imagen, monta tu base y apunta `DB_PATH` a ella: `-v /ruta/mexico.db:/data/mexico.db:ro -e DB_PATH=/data/mexico.db`.
+
+### Recomendaciones
+
+- **Fija una versión:** usa un tag de release (`v2.0.0`) en lugar de `main`. Los cambios de cada versión están en `CHANGELOG.md`.
+- **Salud:** `GET /health` responde `200` con la fecha y el sello del catálogo, o `503` si la base no responde. Úsalo en Kubernetes (`livenessProbe` y `readinessProbe`) o en tu balanceador.
+- **Despliegues sin cortes:** con `SIGTERM` el servidor deja de aceptar conexiones, termina las solicitudes en curso y sale; a los 10 segundos sale de todos modos.
+- **Red interna:** con `MODO=microservicio` no hay HTML ni enlaces externos. Restringe `CORS_ORIGIN` si lo consumen navegadores.
+- **Actualizar el catálogo:** reconstruye la base con `npm run build-db` y compara el sello entre instancias con `/api/v2/catalogo`.
+- **Seguridad:** la base se abre en solo lectura y todas las consultas son preparadas. Reporta vulnerabilidades según `SECURITY.md`.
+- **Datos:** el código es MIT, pero el catálogo es de Correos de México y no permite su comercialización. Puedes usarlo dentro de tu empresa; no lo revendas.
 
 ---
 
@@ -166,10 +223,23 @@ curl -s https://instancia-b/api/v2/catalogo | jq -r .hash
 
 | Variable | Por defecto | Uso |
 |----------|-------------|-----|
+| `MODO` | `sitio` | Valores predefinidos para `PUBLIC_SITE`, `RATE_LIMIT` y `LOG_REQUESTS` (ver la tabla de abajo) |
 | `PORT` | `3000` | Puerto HTTP |
 | `TRUST_PROXY` | sin definir | Número de proxies delante del servidor, para obtener la IP real del cliente. Si el número no coincide, el límite deja de distinguir usuarios o se puede evadir falsificando la IP. Sin proxy déjalo vacío |
-| `RATE_LIMIT` | `300` | Solicitudes por IP cada 15 minutos |
+| `RATE_LIMIT` | `300` | Solicitudes por IP cada 15 minutos a `/api`. `0` lo desactiva |
+| `PUBLIC_SITE` | `true` | `false` apaga la portada, las páginas HTML y los sitemaps; quedan la API, `/docs` y `/health` |
+| `CORS_ORIGIN` | cualquiera | Orígenes permitidos para `/api`, separados por coma: `https://app.empresa.com,https://admin.empresa.com` |
+| `LOG_REQUESTS` | `false` | `true` escribe una línea JSON por solicitud: hora, método, ruta, estado, milisegundos e IP |
+
+| `MODO` | `PUBLIC_SITE` | `RATE_LIMIT` | `LOG_REQUESTS` | Uso |
+|---|---|---|---|---|
+| `sitio` | `true` | `300` | `false` | Instancia pública, como mexico-api.devaleff.com; es el valor de `.env.example` |
+| `microservicio` | `false` | `0` | `true` | API privada dentro de una empresa |
+| `local` | `true` | `0` | `true` | Desarrollo en tu máquina: pon `MODO=local` en tu `.env` |
+
+Una variable definida explícitamente siempre gana sobre su modo: `MODO=microservicio` con `RATE_LIMIT=1000` aplica un límite de 1000. Un `MODO` desconocido detiene el arranque con un error.
 | `DB_PATH` | `data/mexico.db` | Ruta alternativa a la base |
+| `SITE_URL` | `https://mexico-api.devaleff.com` | URL pública para las URLs canónicas, los sitemaps y los ejemplos de `curl` |
 
 ---
 
@@ -190,7 +260,7 @@ mexico-api/
 │   ├── mexico.db          # Base generada (versionada)
 │   ├── bbox.json          # Bounding boxes por clave INEGI
 │   └── CPdescarga.txt     # Fuente de SEPOMEX (no versionada)
-├── public/                # Landing: HTML, CSS, JS, logo y fuentes (OFL)
+├── public/                # CSS, JS, logo y fuentes (OFL)
 ├── scripts/
 │   └── build-db.js        # CPdescarga.txt → mexico.db
 ├── src/
@@ -200,9 +270,14 @@ mexico-api/
 │   ├── http.js            # Errores, validación y paginación
 │   ├── openapi.js         # Especificación OpenAPI 3.1
 │   ├── lib/normalize.js   # Normalización de texto
-│   └── routes/
-│       ├── v2.js
-│       └── v1.js          # Compatibilidad
+│   ├── routes/
+│   │   ├── v2.js
+│   │   ├── v1.js          # Compatibilidad
+│   │   └── pages.js       # Páginas HTML y sitemaps
+│   └── views/
+│       ├── layout.js      # Plantilla común: head, menú y pie
+│       ├── html.js        # Escape de HTML y formatos
+│       └── home.html      # Contenido de la portada
 └── test/
     └── api.test.js
 ```

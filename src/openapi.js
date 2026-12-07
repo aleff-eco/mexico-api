@@ -110,6 +110,22 @@ Búsqueda \`q\` sin acentos ni mayúsculas, por coincidencia parcial (mínimo 3 
         responses: { 200: json(schema('Catalogo')) },
       },
     },
+    '/health': {
+      get: {
+        tags: ['Catálogo'],
+        summary: 'Estado del servicio para balanceadores y Kubernetes',
+        responses: {
+          200: json({
+            type: 'object',
+            properties: {
+              status: { type: 'string', example: 'ok' },
+              catalogo: { type: 'object', properties: { fecha: { type: 'string' }, hash: { type: 'string' } } },
+            },
+          }),
+          503: json({ type: 'object', properties: { status: { type: 'string', example: 'error' } } }, 'La base no responde'),
+        },
+      },
+    },
     '/api/codigo-postal/{cp}': legacy('Código postal exacto', [{
       name: 'cp', in: 'path', required: true, schema: { type: 'string', pattern: '^[0-9]{5}$', example: '06600' },
     }], false),

@@ -65,7 +65,7 @@ function found(row, message) {
 }
 
 const meta = Object.fromEntries(sql('SELECT clave, valor FROM meta').raw().all());
-const catalogo = {
+export const catalogo = {
   esquema: Number(meta.esquema),
   fecha: meta.fecha,
   hash: meta.hash,
@@ -82,13 +82,11 @@ router.get('/catalogo', (req, res) => {
   res.set('Cache-Control', 'no-cache').json(catalogo);
 });
 
-router.get('/cp/:cp', (req, res) => {
-  const { cp } = req.params;
-  if (!/^\d{4,5}$/.test(cp)) throw new HttpError(400, 'El código postal debe tener 4 o 5 dígitos.');
-  const rows = sql(`${ASENTAMIENTO} FROM asentamientos a WHERE a.cp = ? ORDER BY a.nombre_norm, a.id`).all(Number(cp));
-  if (!rows.length) throw new HttpError(404, 'Código postal no encontrado.');
+export function codigoPostal(cp) {
+  const rows = sql(`${ASENTAMIENTO} FROM asentamientos a WHERE a.cp = ? ORDER BY a.nombre_norm, a.id`).all(cp);
+  if (!rows.length) return null;
   const [first] = rows;
-  res.json({
+  return {
     cp: first.cp,
     estado: ref(first.estado_id, first.estado),
     municipio: ref(first.municipio_id, first.municipio),
@@ -99,7 +97,13 @@ router.get('/cp/:cp', (req, res) => {
       zona: r.zona,
       ciudad: ref(r.ciudad_id, r.ciudad),
     })),
-  });
+  };
+}
+
+router.get('/cp/:cp', (req, res) => {
+  const { cp } = req.params;
+  if (!/^\d{4,5}$/.test(cp)) throw new HttpError(400, 'El código postal debe tener 4 o 5 dígitos.');
+  res.json(found(codigoPostal(Number(cp)), 'Código postal no encontrado.'));
 });
 
 router.get('/estados', (req, res) => {

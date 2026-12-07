@@ -16,3 +16,20 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -t mexico-api .
+      - run: docker build --target api -t mexico-api:api .
+      - run: docker run -d --name api -p 3000:3000 --read-only mexico-api:api
+      - run: |
+          for i in $(seq 1 30); do curl -fs localhost:3000/health && break; sleep 1; done
+          curl -fs localhost:3000/api/v2/cp/06600
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:3000/)" = 404
+          docker stop api
+          test "$(docker inspect -f '{{.State.ExitCode}}' api)" = 0
+          docker logs api | grep -q "SIGTERM recibido"
+      - if: failure()
+        run: docker logs api
