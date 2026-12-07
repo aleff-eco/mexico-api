@@ -115,7 +115,7 @@ npm start
 
 El servidor queda en `http://localhost:3000`. La base `data/mexico.db` ya viene en el repositorio; no hace falta generarla para arrancar.
 
-En Render u otro host usa `npm start` (o `node src/server.js`) como comando de inicio; `node src/app.js` ya no levanta el servidor. Detrás de un proxy define `TRUST_PROXY=1`.
+En Render u otro host usa `npm start` (o `node src/server.js`) como comando de inicio; `node src/app.js` ya no levanta el servidor. Detrás de un proxy define `TRUST_PROXY` (ver variables de entorno).
 
 ---
 
@@ -167,7 +167,7 @@ curl -s https://instancia-b/api/v2/catalogo | jq -r .hash
 | Variable | Por defecto | Uso |
 |----------|-------------|-----|
 | `PORT` | `3000` | Puerto HTTP |
-| `TRUST_PROXY` | sin definir | Saltos de proxy confiables para obtener la IP real. Defínelo solo detrás de un proxy: `1` en Render o Nginx, `2` con Cloudflare delante de otro proxy. Sin proxy déjalo vacío o en `0`, o cualquiera podrá falsificar su IP y evadir el límite |
+| `TRUST_PROXY` | sin definir | Número de proxies delante del servidor, para obtener la IP real del cliente. Si el número no coincide, el límite deja de distinguir usuarios o se puede evadir falsificando la IP. Sin proxy déjalo vacío |
 | `RATE_LIMIT` | `300` | Solicitudes por IP cada 15 minutos |
 | `DB_PATH` | `data/mexico.db` | Ruta alternativa a la base |
 
