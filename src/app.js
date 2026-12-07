@@ -45,7 +45,7 @@ app.use(
 );
 app.use('/api/v2', v2);
 app.use('/api', v1);
-app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapi, { customSiteTitle: 'México API' }));
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapi, { customSiteTitle: 'Documentación de la API | México API' }));
 app.use(express.static(join(import.meta.dirname, '..', 'public'), {
   maxAge: '1d',
   setHeaders: (res, file) => {

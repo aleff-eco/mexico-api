@@ -43,7 +43,7 @@ function legacy(summary, parameters = [], paginated = true) {
       responses: {
         200: json(page(schema('FilaV1'))),
         400: error('Parámetros inválidos'),
-        404: error('Sin resultados'),
+        ...(paginated && { 404: error('Sin resultados') }),
       },
     },
   };

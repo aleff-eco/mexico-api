@@ -2,7 +2,7 @@
 
 # México API
 
-API REST open-source del Catálogo Nacional de Códigos Postales de SEPOMEX: estados, municipios, ciudades, colonias y códigos postales en JSON, con **IDs numéricos estables** y respuestas en milisegundos.
+API REST open-source del Catálogo Nacional de Códigos Postales de SEPOMEX: estados, municipios, ciudades, colonias y códigos postales en JSON, con **IDs numéricos estables** y respuestas en milisegundos. En línea desde 2025.
 
 **Sitio:** [mexico-api.devaleff.com](https://mexico-api.devaleff.com) · **Docs interactivas:** [`/docs`](https://mexico-api.devaleff.com/docs) · **Autor:** [devaleff.com](https://devaleff.com)
 
@@ -238,6 +238,6 @@ En v2 una búsqueda sin resultados responde `200` con `data: []`.
 
 ## Licencia
 
-MIT. Consulta el archivo `LICENSE`.
+MIT © 2025–2026 Aleff Espinosa Cordova. Consulta el archivo `LICENSE`.
 
 > El Catálogo Nacional de Códigos Postales es propiedad de Correos de México. No está permitida su comercialización total o parcial.

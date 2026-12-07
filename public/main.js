@@ -128,6 +128,8 @@ async function lookup(cp) {
   }
 }
 
+document.getElementById('anio').textContent = new Date().getFullYear();
+
 function search() {
   input.value = input.value.replace(/\D/g, '').slice(0, 5);
   paintDigits();

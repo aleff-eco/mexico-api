@@ -4,9 +4,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>México API: consulta de códigos postales de México</title>
+  <title>API de códigos postales de México (SEPOMEX) gratis | México API</title>
   <meta name="description"
-    content="API REST abierta del catálogo oficial de SEPOMEX: estados, municipios, ciudades y colonias de México con IDs estables de INEGI y respuestas en milisegundos.">
+    content="API REST gratuita y abierta desde 2025 con el catálogo oficial de códigos postales de SEPOMEX: estados, municipios, ciudades y colonias de México con IDs estables de INEGI.">
   <meta name="author" content="Aleff Espinosa Cordova">
   <meta name="robots" content="index,follow,max-image-preview:large">
   <meta name="color-scheme" content="light">
@@ -21,11 +21,18 @@
   <meta property="og:locale" content="es_MX">
   <meta property="og:site_name" content="México API">
   <meta property="og:url" content="https://mexico-api.devaleff.com/">
-  <meta property="og:title" content="México API: consulta de códigos postales de México">
+  <meta property="og:title" content="API de códigos postales de México (SEPOMEX) gratis">
   <meta property="og:description"
     content="Escribe un código postal y obtén estado, municipio y colonias del catálogo oficial de SEPOMEX. Gratis, abierto y con IDs que no cambian.">
   <meta property="og:image" content="https://mexico-api.devaleff.com/og-image.png">
+  <meta property="og:image:width" content="1024">
+  <meta property="og:image:height" content="1024">
   <meta property="og:image:alt" content="Logo de México API">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="API de códigos postales de México (SEPOMEX) gratis">
+  <meta name="twitter:description"
+    content="Estado, municipio y colonias de cualquier código postal de México con datos oficiales de SEPOMEX.">
+  <meta name="twitter:image" content="https://mexico-api.devaleff.com/og-image.png">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -36,6 +43,9 @@
     "description": "API REST abierta del catálogo oficial de códigos postales de SEPOMEX con IDs estables de INEGI.",
     "license": "https://github.com/aleff-eco/mexico-api/blob/main/LICENSE",
     "isAccessibleForFree": true,
+    "inLanguage": "es-MX",
+    "dateCreated": "2025-07-17",
+    "copyrightYear": 2025,
     "potentialAction": {
       "@type": "SearchAction",
       "target": "https://mexico-api.devaleff.com/?cp={search_term_string}",
@@ -137,7 +147,7 @@
               <span class="digit" aria-hidden="true"></span>
               <span class="digit" aria-hidden="true"></span>
               <span class="digit" aria-hidden="true"></span>
-              <input id="cp" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="5"
+              <input id="cp" type="text" inputmode="numeric" autocomplete="postal-code"
                 pattern="[0-9]{5}" spellcheck="false" aria-describedby="cp-ayuda">
             </div>
             <p class="helper" id="cp-ayuda" aria-live="polite">La ficha se llena al escribir el quinto dígito.</p>
@@ -346,8 +356,8 @@ npm start</code><button class="copy" type="button" data-copy="git clone https://
         <div>
           <h2 id="autor-titulo">Hecho por Aleff Espinosa Córdova</h2>
           <p class="autor-rol">Tech Lead, Cloud y DevOps Engineer en Tuxtla Gutiérrez, Chiapas</p>
-          <p class="intro">Arquitecto de software con más de cuatro años llevando sistemas a producción en AWS. Creé
-            México API como proyecto abierto para que cualquier equipo consulte códigos postales al instante, con datos
+          <p class="intro">Arquitecto de software con más de cuatro años llevando sistemas a producción en AWS. En 2025
+            creé México API como proyecto abierto para que cualquier equipo consulte códigos postales al instante, con datos
             oficiales e IDs que no cambian.</p>
           <div class="autor-links">
             <a class="button filled" href="https://www.devaleff.com" target="_blank" rel="noopener">
@@ -388,7 +398,7 @@ npm start</code><button class="copy" type="button" data-copy="git clone https://
         </div>
         <p class="legal">Proyecto independiente y de código abierto, sin relación con el Gobierno de México ni con
           Correos de México. Datos del Catálogo Nacional de Códigos Postales, que no permite su comercialización. Código
-          bajo licencia MIT.</p>
+          bajo licencia MIT. © 2025–<span id="anio">2026</span> Aleff Espinosa Córdova.</p>
       </div>
       <nav class="footer-links" aria-label="Enlaces">
         <a href="/docs">Documentación</a>

@@ -84,7 +84,7 @@ router.get('/catalogo', (req, res) => {
 
 router.get('/cp/:cp', (req, res) => {
   const { cp } = req.params;
-  if (!/^\d{4,5}$/.test(cp)) throw new HttpError(400, 'El código postal debe tener 5 dígitos.');
+  if (!/^\d{4,5}$/.test(cp)) throw new HttpError(400, 'El código postal debe tener 4 o 5 dígitos.');
   const rows = sql(`${ASENTAMIENTO} FROM asentamientos a WHERE a.cp = ? ORDER BY a.nombre_norm, a.id`).all(Number(cp));
   if (!rows.length) throw new HttpError(404, 'Código postal no encontrado.');
   const [first] = rows;
