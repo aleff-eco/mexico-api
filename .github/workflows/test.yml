@@ -32,4 +32,4 @@ jobs:
           test "$(docker inspect -f '{{.State.ExitCode}}' api)" = 0
           docker logs api | grep -q "SIGTERM recibido"
       - if: failure()
-        run: docker logs api
+        run: docker logs api || true
