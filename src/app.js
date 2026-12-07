@@ -1,40 +1,69 @@
-import express from "express";
-import cors from "cors";
-import dotenv from "dotenv";
-import bboxRoutes from "./routes/bbox.js";
-import estadosRoutes from "./routes/estados.js";
-import ciudadesRoutes from "./routes/ciudades.js";
-import municipiosRoutes from "./routes/municipios.js";
-import coloniasRoutes from "./routes/colonias.js";
-import codigosRoutes from "./routes/codigos.js";
-import path from 'path';
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
+import swaggerUi from 'swagger-ui-express';
+import { join } from 'node:path';
+import { HttpError } from './http.js';
+import { openapi } from './openapi.js';
+import v1 from './routes/v1.js';
+import v2 from './routes/v2.js';
 
-import { setupSwagger } from './swagger.js';
+export const app = express();
 
-dotenv.config();
-const app = express();
-const PORT = process.env.PORT || 3000;
+const trustProxy = process.env.TRUST_PROXY;
+if (trustProxy) app.set('trust proxy', /^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy);
 
-app.use(cors());
-app.use(express.json());
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'"],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      fontSrc: ["'self'"],
+      imgSrc: ["'self'", "data:", "https://github.com", "https://avatars.githubusercontent.com"],
+      connectSrc: ["'self'"],
+      upgradeInsecureRequests: null,
+    },
+  },
+}));
 
-app.use("/api/estado", estadosRoutes);
-app.use("/api/ciudad", ciudadesRoutes);
-app.use("/api/municipio", municipiosRoutes);
-app.use("/api/colonia", coloniasRoutes);
-app.use("/api/codigo-postal", codigosRoutes);
-app.use("/api/bbox", bboxRoutes);
+app.use(
+  '/api',
+  cors(),
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: Number.parseInt(process.env.RATE_LIMIT, 10) || 300,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: { message: 'Demasiadas solicitudes, intenta de nuevo en 15 minutos.' },
+  }),
+  (req, res, next) => {
+    res.set('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
+    next();
+  },
+);
+app.use('/api/v2', v2);
+app.use('/api', v1);
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapi, { customSiteTitle: 'México API' }));
+app.use(express.static(join(import.meta.dirname, '..', 'public'), {
+  maxAge: '1d',
+  setHeaders: (res, file) => {
+    if (/\.(html|css|js)$/.test(file)) res.set('Cache-Control', 'no-cache');
+  },
+}));
 
-app.get("/api", (req, res) => {
-  res.json({ message: "Mexico API Activa"});
+app.use((req, res, next) => {
+  next(new HttpError(404, 'Ruta no encontrada.'));
 });
 
-app.use('/', express.static(path.join(process.cwd(), 'public')));
-
-setupSwagger(app);
-
-app.listen(PORT, () => {
-  console.log(`Servidor corriendo en puerto ${PORT}`);
+app.use((err, req, res, next) => {
+  const status = Number.isInteger(err.status) && err.status >= 400 && err.status < 600 ? err.status : 500;
+  if (status >= 500) console.error(err);
+  res
+    .status(status)
+    .set('Cache-Control', 'no-store')
+    .json({ message: status < 500 ? err.message : 'Error interno del servidor.' });
 });
 
 // ALEFF ESPINOSA CORDOVA

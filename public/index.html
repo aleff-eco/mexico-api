@@ -1,390 +1,400 @@
+<!DOCTYPE html>
+<html lang="es">
+
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="X-UA-Compatible" content="IE=edge">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>México API – Aleff Espinosa Cordova</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>México API: consulta de códigos postales de México</title>
   <meta name="description"
-    content="API REST open‑source para consultar Códigos Postales, estados, municipios, ciudades y colonias con búsquedas rápidas y precisas.">
-  <meta name="keywords"
-    content="API, códigos postales, México, estados, municipios, colonias, open source, postal code API">
+    content="API REST abierta del catálogo oficial de SEPOMEX: estados, municipios, ciudades y colonias de México con IDs estables de INEGI y respuestas en milisegundos.">
   <meta name="author" content="Aleff Espinosa Cordova">
   <meta name="robots" content="index,follow,max-image-preview:large">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#7a1c3b">
   <link rel="canonical" href="https://mexico-api.devaleff.com/">
   <link rel="icon" href="/favicon.ico">
+  <link rel="apple-touch-icon" href="/logo.png">
+  <link rel="preload" href="/fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/noto-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="es_MX">
   <meta property="og:site_name" content="México API">
   <meta property="og:url" content="https://mexico-api.devaleff.com/">
-  <meta property="og:title" content="México API – API abierta de Códigos Postales de México">
+  <meta property="og:title" content="México API: consulta de códigos postales de México">
   <meta property="og:description"
-    content="Herramienta open‑source de México para consultar con búsquedas rápidas y precisas Codigos postales, estados, municipios, ciudades o colonias.">
-  <meta property="og:image" content="/og-image.png">
-  <meta property="og:image:alt" content="Logo México API">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700;800&display=swap"
-    rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
-    referrerpolicy="no-referrer">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: { montserrat: ['Montserrat', 'sans-serif'] },
-          colors: {
-            'mexico-green': '#006847',
-            'mexico-red': '#CE1126',
-            'mexico-yellow': '#f9db5c',
-            'aleff-azul': '#263a92'
-          }
-        }
-      }
-    }
-  </script>
+    content="Escribe un código postal y obtén estado, municipio y colonias del catálogo oficial de SEPOMEX. Gratis, abierto y con IDs que no cambian.">
+  <meta property="og:image" content="https://mexico-api.devaleff.com/og-image.png">
+  <meta property="og:image:alt" content="Logo de México API">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
+    "@type": "WebAPI",
     "name": "México API",
-    "applicationCategory": "API",
-    "operatingSystem": "Web",
     "url": "https://mexico-api.devaleff.com/",
-    "description": "API REST open‑source para consultar Códigos Postales de México de forma rápida y precisa. Obtén información detallada sobre estados, municipios, ciudades y colonias.",
-    "license": "https://github.com/tu-usuario/mexico-api/blob/main/LICENSE",
-    "creator": {
-      "@type": "Person",
-      "name": "Aleff Espinosa Cordova",
-      "url": "https://devaleff.com"
-    },
-    "offers": {
-      "@type": "Offer",
-      "price": "0",
-      "priceCurrency": "USD"
-    },
+    "documentation": "https://mexico-api.devaleff.com/docs",
+    "description": "API REST abierta del catálogo oficial de códigos postales de SEPOMEX con IDs estables de INEGI.",
+    "license": "https://github.com/aleff-eco/mexico-api/blob/main/LICENSE",
+    "isAccessibleForFree": true,
     "potentialAction": {
       "@type": "SearchAction",
-      "target": "https://mexico-api.devaleff.com/cp/{search_term_string}",
+      "target": "https://mexico-api.devaleff.com/?cp={search_term_string}",
       "query-input": "required name=search_term_string"
+    },
+    "creator": {
+      "@type": "Person",
+      "name": "Aleff Espinosa Córdova",
+      "jobTitle": "Tech Lead, Cloud y DevOps Engineer",
+      "url": "https://www.devaleff.com",
+      "sameAs": ["https://github.com/aleff-eco", "https://www.linkedin.com/in/aleff-espinosa-cordova/"]
     }
   }
   </script>
+  <script src="/main.js" defer></script>
 </head>
 
-<body class="font-montserrat bg-gray-50 text-gray-900 scroll-smooth">
-  <nav class="fixed top-0 w-full bg-gray-800 text-white shadow-md z-50">
-    <div class="max-w-7xl mx-auto px-4 flex justify-between items-center h-16">
-      <a href="#" class="text-2xl font-extrabold select-none flex items-center">
-        <img src="/og-image.png" alt="Logo México API" class="h-10 pr-2">
-        <span class="text-mexico-green">MÉ</span><span class="text-white">XI</span><span
-          class="text-mexico-red">CO</span>-&nbsp;API
-      </a>
-      <div class="hidden md:flex space-x-6 text-sm font-semibold">
-        <a href="#features"
-          class="hover:text-mexico-green transition-transform duration-300 hover:scale-105 hover:underline underline-offset-2">Características</a>
-        <a href="#address"
-          class="hover:text-mexico-green transition-transform duration-300 hover:scale-105 hover:underline underline-offset-2">Formulario</a>
-        <a href="#examples"
-          class="hover:text-mexico-green transition-transform duration-300 hover:scale-105 hover:underline underline-offset-2">Ejemplos</a>
-        <a href="#docs"
-          class="hover:text-mexico-green transition-transform duration-300 hover:scale-105 hover:underline underline-offset-2">Documentación</a>
+<body>
+  <svg class="visually-hidden" aria-hidden="true">
+    <symbol id="i-copy" viewBox="0 0 24 24">
+      <rect width="13" height="13" x="9" y="9" rx="2" />
+      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+      <path d="M20 6 9 17l-5-5" />
+    </symbol>
+    <symbol id="i-book" viewBox="0 0 24 24">
+      <path d="M12 7v14" />
+      <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" />
+    </symbol>
+    <symbol id="i-github" viewBox="0 0 24 24">
+      <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
+      <path d="M9 18c-4.51 2-5-2-7-2" />
+    </symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+      <path d="M2 12h20" />
+    </symbol>
+    <symbol id="i-linkedin" viewBox="0 0 24 24">
+      <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
+      <rect width="4" height="12" x="2" y="9" />
+      <circle cx="4" cy="4" r="2" />
+    </symbol>
+    <symbol id="i-seal" viewBox="0 0 24 24">
+      <path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z" />
+      <path d="m9 12 2 2 4-4" />
+    </symbol>
+  </svg>
 
+  <a class="skip" href="#consulta">Ir a la consulta</a>
+
+  <header class="masthead">
+    <div class="wrap masthead-row">
+      <a class="brand" href="/">
+        <img src="/logo.png" width="44" height="44" alt="">
+        <span>
+          <strong>México API</strong>
+          <small>Códigos postales de México</small>
+        </span>
+      </a>
+      <div class="utilities">
+        <a class="button outlined" href="/docs">
+          <svg class="icon" aria-hidden="true"><use href="#i-book" /></svg>
+          <span class="label">Documentación</span>
+        </a>
+        <a class="icon-button" href="https://github.com/aleff-eco/mexico-api" target="_blank" rel="noopener"
+          aria-label="Código en GitHub">
+          <svg class="icon" aria-hidden="true"><use href="#i-github" /></svg>
+        </a>
       </div>
     </div>
-    <div class="w-full h-2 bg-mexico-green/[.55]"></div>
-  </nav>
-
-  <header class="h-[90dvh] content-center align-middle max-w-7xl mx-auto px-4 text-center">
-    <h1 class="text-4xl md:text-6xl font-bold mb-3 text-gray-800 tracking-wide">MÉXICO API</h1>
-    <h3
-      class="text-sm font-light mb-3 font-gray-100 transition-transform duration-300 hover:scale-105 hover:underline underline-offset-4">
-      Por: Aleff Espinosa Cordova</h3>
-    <p class="text-xl md:text-2xl mb-8 max-w-3xl mx-auto">Consulta Códigos Postales de México de forma rápida y precisa.
-      Obtén información detallada sobre estados, municipios, ciudades y colonias.</p>
-    <div class="flex flex-col sm:flex-row gap-6 justify-center">
-      <a href="#docs"
-        class="bg-mexico-green text-white font-bold py-3 px-8 rounded-lg flex items-center justify-center gap-2 transition-transform duration-300 hover:scale-105">
-        <i class="fa-solid fa-book-open"></i> Documentación
-      </a>
-      <a href="https://github.com/aleff-eco/mexico-api" target="_blank" rel="noopener"
-        class="bg-gray-800 text-white font-bold py-3 px-8 rounded-lg flex items-center justify-center gap-2 transition-transform duration-300 hover:scale-105">
-        <i class="fa-brands fa-github"></i> GitHub
-      </a>
-      <a href="https://devaleff.com" target="_blank" rel="noopener"
-        class="bg-aleff-azul text-white font-bold py-3 px-8 rounded-lg flex items-center justify-center gap-2 transition-transform duration-300 hover:scale-105">
-        <img src="https://www.devaleff.com/logo.gif" alt="Logo de Devaleff"
-          class="inline-block w-6 h-6 mr-2 align-text-bottom" />Portafolio
-      </a>
-    </div>
+    <nav class="menu" aria-label="Secciones">
+      <div class="wrap">
+        <div class="menu-links">
+          <a href="#consulta">Consulta</a>
+          <a href="#ids">IDs</a>
+          <a href="#endpoints">Endpoints</a>
+          <a href="#instancia">Instancia propia</a>
+          <a href="#autor">Autor</a>
+        </div>
+      </div>
+    </nav>
   </header>
 
-  <section id="features" class="py-24 bg-gray-100">
-    <div class="max-w-[80dvw] mx-auto">
-      <h2 class="text-3xl md:text-4xl font-bold text-center mb-12">Características</h2>
-      <div class="grid md:grid-cols-4 gap-6 text-center">
-        <div class="bg-white p-8 rounded-lg shadow-lg space-y-4 transition-transform duration-300 hover:scale-105">
-          <i class="fa-solid fa-magnifying-glass text-4xl text-mexico-green"></i>
-          <h3 class="text-2xl font-bold">Búsqueda Inteligente</h3>
-          <p class="text-gray-600">Encuentra códigos postales por colonia, ciudad, municipio o estado por coincidencias.
-          </p>
+  <main>
+    <section class="consulta" id="consulta" aria-labelledby="titulo">
+      <div class="wrap">
+        <h1 id="titulo">Consulta de códigos postales</h1>
+        <p class="lead">Escribe un código postal de cinco dígitos y obtén su estado, municipio y colonias según el
+          catálogo oficial de SEPOMEX. Gratis, abierto y con IDs que no cambian.</p>
+
+        <div class="tramite">
+          <div class="captura" role="search">
+            <label class="field-label" for="cp">Código postal</label>
+            <div class="digits" id="digits">
+              <span class="digit" aria-hidden="true"></span>
+              <span class="digit" aria-hidden="true"></span>
+              <span class="digit" aria-hidden="true"></span>
+              <span class="digit" aria-hidden="true"></span>
+              <span class="digit" aria-hidden="true"></span>
+              <input id="cp" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="5"
+                pattern="[0-9]{5}" spellcheck="false" aria-describedby="cp-ayuda">
+            </div>
+            <p class="helper" id="cp-ayuda" aria-live="polite">La ficha se llena al escribir el quinto dígito.</p>
+
+            <div class="examples">
+              <p id="ejemplos">Prueba con</p>
+              <div class="chips" role="group" aria-labelledby="ejemplos">
+                <button class="chip" type="button" data-cp="06600"><b>06600</b>CDMX</button>
+                <button class="chip" type="button" data-cp="44100"><b>44100</b>Guadalajara</button>
+                <button class="chip" type="button" data-cp="64000"><b>64000</b>Monterrey</button>
+                <button class="chip" type="button" data-cp="29000"><b>29000</b>Tuxtla</button>
+              </div>
+            </div>
+          </div>
+
+          <section class="ficha" id="resultado" aria-labelledby="ficha-titulo">
+            <div class="ficha-head">
+              <h2 id="ficha-titulo">Ficha del código postal</h2>
+              <span class="cp-badge">C.P. <span data-campo="cp">—</span></span>
+            </div>
+
+            <div class="colonias" id="colonias" hidden>
+              <label for="colonia" id="colonias-label">Colonias con este código postal</label>
+              <select id="colonia"></select>
+            </div>
+
+            <dl class="campos">
+              <div class="campo wide" style="--i: 0"><dt>Colonia</dt><dd data-campo="colonia">—</dd></div>
+              <div class="campo" style="--i: 1"><dt>Tipo</dt><dd data-campo="tipo">—</dd></div>
+              <div class="campo" style="--i: 2"><dt>Municipio</dt><dd data-campo="municipio">—</dd></div>
+              <div class="campo" style="--i: 3"><dt>Estado</dt><dd data-campo="estado">—</dd></div>
+              <div class="campo" style="--i: 4"><dt>Zona</dt><dd data-campo="zona">—</dd></div>
+              <div class="campo wide" style="--i: 5"><dt>Ciudad</dt><dd data-campo="ciudad">—</dd></div>
+              <div class="campo campo-id" style="--i: 6">
+                <dt>ID</dt>
+                <dd>
+                  <span class="id-valor" data-campo="id">—</span>
+                  <button class="copy icon-only" id="copiar-id" type="button" hidden>
+                    <svg class="icon" aria-hidden="true"><use href="#i-copy" /></svg>
+                    <span class="visually-hidden">Copiar ID</span>
+                  </button>
+                </dd>
+              </div>
+            </dl>
+
+            <div class="ficha-foot">
+              <p id="estado-consulta" role="status">Escribe un código postal para llenar la ficha.</p>
+              <details id="json" hidden>
+                <summary>Ver respuesta JSON</summary>
+                <pre class="json"><code></code></pre>
+              </details>
+            </div>
+          </section>
         </div>
-        <div class="bg-white p-8 rounded-lg shadow-lg space-y-4 transition-transform duration-300 hover:scale-105">
-          <i class="fa-solid fa-gauge-high text-4xl text-[#cccccc]"></i>
-          <h3 class="text-2xl font-bold">API REST Rápida</h3>
-          <p class="text-gray-600">Respuestas en milisegundos con datos actualizados a 2025. Con una estructura JSON
-            sencilla.</p>
+
+        <p class="fuente">
+          <svg class="icon" aria-hidden="true"><use href="#i-seal" /></svg>
+          <span id="fuente">Consultando la versión del catálogo…</span>
+        </p>
+      </div>
+    </section>
+
+    <section class="section" id="ids" aria-labelledby="ids-titulo">
+      <div class="wrap split">
+        <div>
+          <h2 id="ids-titulo">Un solo número identifica cada colonia</h2>
+          <p class="intro">El ID se forma con las claves oficiales de INEGI y SEPOMEX. Con una sola columna en tu base
+            sabes el estado y el municipio, y cualquier instancia de México API genera los mismos números.</p>
+          <ul class="facts">
+            <li>
+              <span class="badge"><svg class="icon" aria-hidden="true"><use href="#i-check" /></svg></span>
+              <div><strong>Iguales en cualquier instancia</strong><span>Salen de claves oficiales, no de un contador
+                  autoincremental.</span></div>
+            </li>
+            <li>
+              <span class="badge"><svg class="icon" aria-hidden="true"><use href="#i-check" /></svg></span>
+              <div><strong>Estables entre actualizaciones</strong><span>Una colonia conserva su ID aunque SEPOMEX
+                  reordene el catálogo.</span></div>
+            </li>
+            <li>
+              <span class="badge"><svg class="icon" aria-hidden="true"><use href="#i-check" /></svg></span>
+              <div><strong>Ligeros en tu base</strong><span>Caben en un BIGINT, o en un INT UNSIGNED de 4 bytes en MySQL.</span></div>
+            </li>
+          </ul>
         </div>
-        <div class="bg-white p-8 rounded-lg shadow-lg space-y-4 transition-transform duration-300 hover:scale-105">
-          <i class="fa-solid fa-code-branch text-4xl text-mexico-red"></i>
-          <h3 class="text-2xl font-bold">100 % Open Source</h3>
-          <p class="text-gray-600">Código abierto. Contribuye al proyecto y ayuda a mejorar los datos.</p>
-        </div>
-        <div class="bg-white p-8 rounded-lg shadow-lg space-y-4 transition-transform duration-300 hover:scale-105">
-          <i class="fa-solid fa-bolt text-4xl text-mexico-yellow"></i>
-          <h3 class="text-2xl font-bold">Actualizaciones en un instante</h3>
-          <p class="text-gray-600">Con los Scripts integrados, los datos se actualizan en un instante.</p>
+
+        <figure class="desglose" id="id-figura" aria-label="ID 901500930: estado 9, municipio 015, asentamiento 00930">
+          <div class="desglose-id" aria-hidden="true">
+            <div class="grupo grupo-estado">
+              <div class="cajas" data-id="estado"><span class="caja">9</span></div>
+              <span class="nivel">Estado</span>
+              <span class="nombre" data-nombre="estado">Ciudad de México</span>
+            </div>
+            <div class="grupo grupo-municipio">
+              <div class="cajas" data-id="municipio"><span class="caja">0</span><span class="caja">1</span><span
+                  class="caja">5</span></div>
+              <span class="nivel">Municipio</span>
+              <span class="nombre" data-nombre="municipio">Cuauhtémoc</span>
+            </div>
+            <div class="grupo grupo-asentamiento">
+              <div class="cajas" data-id="asentamiento"><span class="caja">0</span><span class="caja">0</span><span class="caja">9</span><span
+                  class="caja">3</span><span class="caja">0</span></div>
+              <span class="nivel">Asentamiento</span>
+              <span class="nombre" data-nombre="asentamiento">Juárez</span>
+            </div>
+          </div>
+          <pre class="code"><code>const id = <span data-id="completo">901500930</span>;
+
+Math.floor(id / 100000)     <span class="comment">// <span data-id="municipio-completo">9015</span>, municipio</span>
+Math.floor(id / 100000000)  <span class="comment">// <span data-id="estado-completo">9</span>, estado</span>
+
+GET /api/v2/asentamientos/<span data-id="completo">901500930</span></code></pre>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section tinted" id="endpoints" aria-labelledby="endpoints-titulo">
+      <div class="wrap">
+        <h2 id="endpoints-titulo">Endpoints principales</h2>
+        <p class="intro">Todas las respuestas son JSON y llegan en milisegundos. Abre cualquiera para ver la respuesta
+          real.</p>
+        <ul class="endpoints">
+          <li><a href="/api/v2/cp/06600" target="_blank" rel="noopener"><code><span class="method">GET</span>/api/v2/cp/06600</code><span
+                class="desc">Estado, municipio y colonias de un código postal</span></a></li>
+          <li><a href="/api/v2/asentamientos/901500930" target="_blank" rel="noopener"><code><span class="method">GET</span>/api/v2/asentamientos/901500930</code><span
+                class="desc">La dirección completa a partir de un ID</span></a></li>
+          <li><a href="/api/v2/asentamientos?q=condesa&amp;estado=9" target="_blank" rel="noopener"><code><span class="method">GET</span>/api/v2/asentamientos?q=condesa&amp;estado=9</code><span
+                class="desc">Colonias por nombre, sin importar acentos ni mayúsculas</span></a></li>
+          <li><a href="/api/v2/municipios?estado=9" target="_blank" rel="noopener"><code><span class="method">GET</span>/api/v2/municipios?estado=9</code><span
+                class="desc">Municipios de un estado</span></a></li>
+          <li><a href="/api/v2/estados" target="_blank" rel="noopener"><code><span class="method">GET</span>/api/v2/estados</code><span
+                class="desc">Los 32 estados con su bounding box</span></a></li>
+          <li><a href="/api/v2/catalogo" target="_blank" rel="noopener"><code><span class="method">GET</span>/api/v2/catalogo</code><span
+                class="desc">Versión y sello del catálogo cargado</span></a></li>
+        </ul>
+        <div class="section-actions">
+          <a class="button filled" href="/docs">
+            <svg class="icon" aria-hidden="true"><use href="#i-book" /></svg>
+            Abrir la documentación completa
+          </a>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <section class="bg-gray-50 py-24">
-    <div class="max-w-7xl mx-auto px-6 text-center">
-      <h2 class="text-3xl md:text-4xl font-bold text-center mb-12">Por qué usar México API?</h2>
-      <p class="text-xl mb-8 max-w-3xl mx-auto px-4">México API es una herramienta poderosa para desarrolladores y
-        organizaciones que necesitan acceder a datos de <span class="font-semibold">códigos postales, cuadros
-          delimitadores de estados (Bbox), estados, municipios, ciudades y colonias de México.</span>
-        Con una API REST rápida y fácil de usar, puedes integrar información geográfica precisa en tus aplicaciones y
-        servicios.</p>
-    </div>
-  </section>
+    <section class="section" id="instancia" aria-labelledby="instancia-titulo">
+      <div class="wrap">
+        <h2 id="instancia-titulo">Monta tu propia instancia</h2>
+        <p class="intro">Genera la base desde el archivo oficial de SEPOMEX y obtén los mismos datos e IDs que este
+          servidor.</p>
 
-  <section id="address" class="pb-24">
-    <div class="max-w-lg mx-auto px-4">
-      <h2 class="text-3xl md:text-4xl font-bold text-center mb-12">Búsca y pruéba.</h2>
-      <p class="text-center text-gray-500 mb-8">Ingresa un Código Postal para obtener información geográfica.</p>
-      <div class="rounded-2xl border border-gray-200 bg-white/90 backdrop-blur shadow-xl p-10">
-        <p class="text-center text-gray-600 font-semibold pb-4">MÉXICO API</p>
-        <p id="error" class="hidden text-center text-sm text-red-600"></p>
-        <form class="grid gap-8 pt-6">
-          <div class="relative">
-            <input id="cp" type="text" minlength="5" maxlength="5" pattern="[0-9]{5}" required
-              class="peer w-full rounded-lg border border-gray-300 px-4 py-3 placeholder-transparent focus:border-mexico-green focus:ring-0"
-              placeholder="06600">
-            <label for="cp"
-              class="absolute font-semibold left-4 -top-2.5 bg-white px-1 text-xs text-gray-500 transition-all peer-placeholder-shown:top-3.5 peer-placeholder-shown:text-sm peer-focus:-top-2.5 peer-focus:text-xs peer-focus:text-mexico-green">Código Postal</label>
-          </div>
+        <div class="instancia-grid">
+          <ol class="stepper">
+            <li>
+              <div>
+                <h3>Instala y arranca</h3>
+                <div class="command"><code>git clone https://github.com/aleff-eco/mexico-api.git
+cd mexico-api
+npm install
+npm start</code><button class="copy" type="button" data-copy="git clone https://github.com/aleff-eco/mexico-api.git&#10;cd mexico-api&#10;npm install&#10;npm start"><svg class="icon" aria-hidden="true"><use href="#i-copy" /></svg><span>Copiar</span></button></div>
+              </div>
+            </li>
+            <li>
+              <div>
+                <h3>Descarga el catálogo</h3>
+                <p>Baja el archivo TXT de todos los estados desde el <a
+                    href="https://www.correosdemexico.gob.mx/SSLServicios/ConsultaCP/Descarga.aspx" target="_blank"
+                    rel="noopener">portal de Correos de México</a> y guárdalo como <code>data/CPdescarga.txt</code>.</p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <h3>Genera la base</h3>
+                <p>Tarda unos segundos y al terminar imprime el sello del catálogo.</p>
+                <div class="command"><code>npm run build-db</code><button class="copy" type="button" data-copy="npm run build-db"><svg class="icon" aria-hidden="true"><use href="#i-copy" /></svg><span>Copiar</span></button></div>
+              </div>
+            </li>
+            <li>
+              <div>
+                <h3>Verifica</h3>
+                <div class="command"><code>npm test</code><button class="copy" type="button" data-copy="npm test"><svg class="icon" aria-hidden="true"><use href="#i-copy" /></svg><span>Copiar</span></button></div>
+              </div>
+            </li>
+          </ol>
 
-          <div class="relative">
-            <input id="estado" type="text" readonly
-              class="peer w-full rounded-lg border border-dashed border-gray-300 bg-transparent px-4 py-3 placeholder-transparent focus:ring-0"
-              placeholder="—">
-            <label for="estado" class="absolute left-4 -top-2.5 bg-white px-1 text-xs text-gray-500">Estado</label>
-          </div>
-
-          <div class="relative">
-            <input id="ciudad" type="text" readonly
-              class="peer w-full rounded-lg border border-dashed border-gray-300 bg-transparent px-4 py-3 placeholder-transparent focus:ring-0"
-              placeholder="—">
-            <label for="ciudad" class="absolute left-4 -top-2.5 bg-white px-1 text-xs text-gray-500">Ciudad</label>
-          </div>
-
-          <div class="relative">
-            <select id="municipio"
-              class="peer w-full rounded-lg border border-dashed border-gray-300 bg-transparent px-4 py-3 focus:border-mexico-green focus:ring-0"></select>
-            <label for="municipio"
-              class="absolute left-4 -top-2.5 bg-white px-1 text-xs text-gray-500">Municipio</label>
-          </div>
-
-          <div class="relative">
-            <select id="colonia"
-              class="peer w-full rounded-lg border border-dashed border-gray-300 bg-transparent px-4 py-3 focus:border-mexico-green focus:ring-0"></select>
-            <label for="colonia" class="absolute left-4 -top-2.5 bg-white px-1 text-xs text-gray-500">Colonia</label>
-          </div>
-
-          <button type="submit" href="#address"
-            class="w-full rounded-lg bg-mexico-green py-3 font-semibold text-white transition hover:bg-mexico-red">Enviar</button>
-        </form>
-      </div>
-    </div>
-  </section>
-  <script>
-      (function () {
-        const $ = id => document.getElementById(id);
-        const cp = $('cp'), est = $('estado'), cdd = $('ciudad'), mun = $('municipio'), col = $('colonia'), err = $('error');
-        const clear = () => {
-          err.classList.add('hidden');
-          err.textContent = '';
-          [est, cdd].forEach(i => i.value = '');
-          [mun, col].forEach(i => i.innerHTML = '');
-        };
-
-        cp.addEventListener('input', async () => {
-          const v = cp.value.trim();
-          if (v.length !== 5) return clear();
-          clear();
-
-          try {
-            const res = await fetch(`/api/codigo-postal/${v}`);
-            const json = await res.json();
-            if (!res.ok) {
-              throw new Error(json.message || 'Error desconocido');
-            }
-            const { data = [] } = json;
-            if (!data.length) {
-              throw new Error('CP no encontrado en datos');
-            }
-            est.value = data[0].d_estado;
-            cdd.value = data[0].d_ciudad;
-            mun.innerHTML = [...new Set(data.map(x => x.D_mnpio))]
-              .map(m => `<option>${m}</option>`).join('');
-            col.innerHTML = data
-              .map(x => `<option>${x.d_asenta}</option>`)
-              .join('');
-          } catch (e) {
-            err.textContent = e.message;
-            err.classList.remove('hidden');
-          }
-        });
-
-      })();
-  </script>
-
-  <section id="examples" class="py-20 bg-gray-100">
-    <div class="max-w-7xl mx-auto px-4">
-      <h2 class="text-3xl md:text-4xl font-bold text-center mb-12">Ejemplos de uso</h2>
-      <div class="grid lg:grid-cols-2 gap-8">
-        <div class="bg-white rounded-lg shadow-lg overflow-hidden">
-          <div class="bg-gray-800 text-white px-6 py-4 font-semibold">
-            Buscar por Código Postal
-          </div>
-          <div class="p-6">
-            <pre class="bg-gray-100 p-4 rounded overflow-x-auto"><code>GET https://mexico-api.devaleff.com/api/codigo-postal/06600
-
-{
-  "meta": {
-    "page": 1,
-    "per_page": (ILIMITADO),
-    "total": 1,
-    "total_pages": 1
-  },
-  "data": [
-    {
-      "d_codigo": "06600",
-      "d_estado": "Ciudad de México",
-      "d_ciudad": "Ciudad de México",
-      "d_asenta": "Juárez",
-      "D_mnpio": "Cuauhtémoc",
-      "d_tipo_asenta": "Colonia"
-    }
-  ]
-}
-</code></pre>
-          </div>
-        </div>
-        <div class="bg-white rounded-lg shadow-lg overflow-hidden">
-          <div class="bg-gray-800 text-white px-6 py-4 font-semibold">
-            Buscar por Colonia (paginado)
-          </div>
-          <div class="p-6">
-            <pre class="bg-gray-100 p-4 rounded overflow-x-auto"><code>GET https://mexico-api.devaleff.com/api/colonia/condesa?page=1&amp;per_page=10
-
-{
-	"meta": {
-		"page": 1,
-		"per_page": 3,
-		"total": 46,
-		"total_pages": 10
-	},
-	"data": [
-		{
-			"d_asenta": "Condesa",
-			"d_tipo_asenta": "Colonia",
-			"D_mnpio": "Cuauhtémoc",
-			"d_estado": "Ciudad de México",
-			"d_ciudad": "Ciudad de México",
-			"d_codigo": "06140"
-		},
-		{
-			"d_asenta": "Hipódromo Condesa",
-			"d_tipo_asenta": "Colonia",
-			"D_mnpio": "Cuauhtémoc",
-			"d_estado": "Ciudad de México",
-			"d_ciudad": "Ciudad de México",
-			"d_codigo": "06170"
-		},
-		{
-			"d_asenta": "Parque Industrial Condesa",
-			"d_tipo_asenta": "Zona industrial",
-			"D_mnpio": "Mexicali",
-			"d_estado": "Baja California",
-			"d_ciudad": "Mexicali",
-			"d_codigo": "21395"
-		}
-	]
-}
-</code></pre>
+          <div class="sello">
+            <div class="sello-head">
+              <span class="sello-icon"><svg class="icon" aria-hidden="true"><use href="#i-seal" /></svg></span>
+              <h3>Sello del catálogo</h3>
+            </div>
+            <p>Si <code>/api/v2/catalogo</code> de tu instancia devuelve este mismo sello, tienes exactamente los mismos
+              datos e IDs que este servidor.</p>
+            <code class="hash" id="hash">Consultando el catálogo…</code>
+            <div class="sello-foot">
+              <span id="catalogo">SHA-256 de todo el catálogo</span>
+              <button class="copy" type="button" id="copiar-hash" hidden><svg class="icon" aria-hidden="true"><use href="#i-copy" /></svg><span>Copiar sello</span></button>
+            </div>
           </div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <section id="docs" class="bg-mexico-green text-white py-20 text-center h-[70vh] content-center">
-    <div class="max-w-7xl mx-auto px-4">
-      <h2 class="text-3xl md:text-4xl font-bold mb-4">¿Empezamos?</h2>
-      <p class="text-xl mb-8 max-w-2xl mx-auto">Consulta la documentación completa, visita el repositorio y comienza a
-        usar México API hoy
-        mismo.</p>
-      <a href="https://mexico-api.devaleff.com/docs" target="_blank" rel="noopener"
-        class="m-2 bg-white text-mexico-green font-bold py-3 px-8 rounded-lg inline-flex items-center gap-2 transition-transform duration-300 hover:scale-105">
-        <i class="fa-solid fa-book"></i> Ver Documentación
-      </a>
-      <a href="https://github.com/aleff-eco/mexico-api" target="_blank" rel="noopener"
-        class="m-2 bg-white text-mexico-green font-bold py-3 px-8 rounded-lg inline-flex items-center gap-2 transition-transform duration-300 hover:scale-105">
-        <i class="fa-brands fa-github"></i> GitHub
-      </a>
-    </div>
-  </section>
-
-  <section class="bg-gray-50 py-20">
-    <div class="max-w-7xl mx-auto px-4 text-center">
-      <h2 class="text-3xl md:text-4xl font-bold text-center mb-12">Contribuidores</h2>
-      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8">
-        <a href="https://github.com/aleff-eco" target="_blank" rel="noopener"
-          class="bg-white rounded-2xl shadow hover:shadow-lg transition p-6 flex flex-col items-center gap-4">
-          <img src="https://github.com/aleff-eco.png" alt="Avatar Aleff"
-            class="w-20 h-20 rounded-full border-2 border-mexico-green" />
-          <h3 class="text-lg font-semibold text-gray-800">Aleff Espinosa Cordova</h3>
-          <div class="inline-flex items-center text-mexico-green font-medium">
-            <i class="fa-brands fa-github mr-2"></i> @aleff-eco
+    <section class="section tinted autor" id="autor" aria-labelledby="autor-titulo">
+      <div class="wrap autor-grid">
+        <img class="autor-foto" src="https://github.com/aleff-eco.png?size=224" width="112" height="112" alt=""
+          loading="lazy">
+        <div>
+          <h2 id="autor-titulo">Hecho por Aleff Espinosa Córdova</h2>
+          <p class="autor-rol">Tech Lead, Cloud y DevOps Engineer en Tuxtla Gutiérrez, Chiapas</p>
+          <p class="intro">Arquitecto de software con más de cuatro años llevando sistemas a producción en AWS. Creé
+            México API como proyecto abierto para que cualquier equipo consulte códigos postales al instante, con datos
+            oficiales e IDs que no cambian.</p>
+          <div class="autor-links">
+            <a class="button filled" href="https://www.devaleff.com" target="_blank" rel="noopener">
+              <svg class="icon" aria-hidden="true"><use href="#i-globe" /></svg>
+              Visitar devaleff.com
+            </a>
+            <a class="button outlined" href="https://github.com/aleff-eco" target="_blank" rel="noopener">
+              <svg class="icon" aria-hidden="true"><use href="#i-github" /></svg>
+              GitHub
+            </a>
+            <a class="button outlined" href="https://www.linkedin.com/in/aleff-espinosa-cordova/" target="_blank"
+              rel="noopener">
+              <svg class="icon" aria-hidden="true"><use href="#i-linkedin" /></svg>
+              LinkedIn
+            </a>
           </div>
-        </a>
-
-        <a href="https://github.com/4DRIAN0RTIZ" target="_blank" rel="noopener"
-          class="bg-white rounded-2xl shadow hover:shadow-lg transition p-6 flex flex-col items-center gap-4">
-          <img src="https://github.com/4DRIAN0RTIZ.png" alt="Avatar Adrián"
-            class="w-20 h-20 rounded-full border-2 border-mexico-green" />
-          <h3 class="text-lg font-semibold text-gray-800">Adrian Ortiz</h3>
-          <div class="inline-flex items-center text-mexico-green font-medium">
-            <i class="fa-brands fa-github mr-2"></i> @4DRIAN0RTIZ
-          </div>
-        </a>
+        </div>
       </div>
-    </div>
-  </section>
+    </section>
+  </main>
 
-  <footer class="bg-gray-800 text-white py-12">
-    <div class="max-w-7xl mx-auto px-4 flex flex-col md:flex-row justify-between items-center">
-      <p>&copy; 2025 México API – Open Source Project</p>
-      <div class="flex space-x-6 text-xl m-2">
-        <a title="GitHub" href="https://github.com/aleff-eco/mexico-api" target="_blank" rel="noopener"
-          class="hover:text-mexico-green transition-transform duration-300 hover:scale-105"><i
-            class="fa-brands fa-github"></i></a>
-        <a title="Portafolio Aleff Espinosa Córdova" href="https://devaleff.com" target="_blank" rel="noopener"
-          class="hover:text-mexico-green transition-transform duration-300 hover:scale-105"><i
-            class="fa-solid fa-link"></i></a>
+  <footer class="footer">
+    <div class="wrap footer-grid">
+      <div>
+        <div class="footer-brand">
+          <span><img src="/logo.png" width="34" height="34" alt="" loading="lazy"></span>
+          México API
+        </div>
+        <div class="people">
+          <a href="https://github.com/aleff-eco" target="_blank" rel="noopener">
+            <img src="https://github.com/aleff-eco.png?size=64" width="32" height="32" alt="" loading="lazy">
+            <span>Aleff Espinosa Córdova</span>
+          </a>
+          <a href="https://github.com/4DRIAN0RTIZ" target="_blank" rel="noopener">
+            <img src="https://github.com/4DRIAN0RTIZ.png?size=64" width="32" height="32" alt="" loading="lazy">
+            <span>Adrian Ortiz</span>
+          </a>
+        </div>
+        <p class="legal">Proyecto independiente y de código abierto, sin relación con el Gobierno de México ni con
+          Correos de México. Datos del Catálogo Nacional de Códigos Postales, que no permite su comercialización. Código
+          bajo licencia MIT.</p>
       </div>
+      <nav class="footer-links" aria-label="Enlaces">
+        <a href="/docs">Documentación</a>
+        <a href="https://github.com/aleff-eco/mexico-api" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://devaleff.com" target="_blank" rel="noopener">devaleff.com</a>
+      </nav>
     </div>
   </footer>
 </body>
