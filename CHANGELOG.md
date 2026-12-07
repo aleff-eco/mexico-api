@@ -2,7 +2,7 @@
 
 Todas las versiones siguen [versionado semántico](https://semver.org/lang/es/).
 
-## [2.0.0] - Sin publicar
+## [2.0.0] - 2026-12-07
 
 ### Agregado
 
